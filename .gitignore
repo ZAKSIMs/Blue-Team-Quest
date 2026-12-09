@@ -1,0 +1,20 @@
+# Vagrant 로컬 상태 (VM ID, SSH 키 포함)
+.vagrant/
+
+# 비밀 정보: 절대 커밋하지 않음
+.env
+*.env
+*.key
+*.pem
+secrets/
+
+# 원본 로그·캡처 (logs/의 문제 해결 로그 .md 는 커밋 대상)
+raw-logs/
+*.log
+*.pcap
+
+# OS/에디터
+desktop.ini
+Thumbs.db
+.DS_Store
+.vscode/
