@@ -18,3 +18,11 @@ desktop.ini
 Thumbs.db
 .DS_Store
 .vscode/
+
+# Python
+__pycache__/
+*.pyc
+venv/
+
+# 웹앱 DB (실행 중 생성)
+*.db
