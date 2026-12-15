@@ -1,10 +1,12 @@
-# BTQ Board: 2주차 공격 대상 웹앱 (2단계: 로그인 + 게시판 뼈대, 아직 취약점·로그·모드 없음)
+# BTQ Board: 2주차 공격 대상 웹앱 (3단계: 로그인 + 게시판 + 요청·로그인 실패 로그, 아직 취약점·모드 없음)
 from functools import wraps
+from urllib.parse import unquote_plus
 
-from flask import Flask, abort, flash, redirect, render_template, request, session, url_for
+from flask import Flask, abort, flash, g, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
 
 import config
+import logger
 from db import close_db, get_db, init_db
 
 app = Flask(__name__)
@@ -12,6 +14,31 @@ app.secret_key = config.SECRET_KEY
 app.teardown_appcontext(close_db)  # 요청이 끝날 때마다 DB 연결 닫기
 
 init_db()  # 앱이 뜰 때 테이블·기본 계정 준비
+
+
+def client_ip():
+    """nginx가 넣어 준 진짜 클라이언트 IP.
+    Flask는 nginx 뒤에 있어서 request.remote_addr은 항상 127.0.0.1이다.
+    X-Real-IP는 nginx가 매번 덮어쓰므로 공격자가 헤더로 위조할 수 없다."""
+    return request.headers.get("X-Real-IP", request.remote_addr)
+
+
+@app.after_request
+def log_request(response):
+    """모든 요청이 끝날 때 한 줄씩 기록 (공지 ③: 요청을 로그로 남긴다)."""
+    logger.write({
+        "ip": client_ip(),
+        "method": request.method,
+        "path": request.path,
+        # 디코딩한 쿼리 (%27 -> ') : 탐지 룰이 인코딩 방식에 속지 않도록
+        "query": unquote_plus(request.query_string.decode("utf-8", "replace"))[:500],
+        "status": response.status_code,
+        # 로그인 시도면 입력한 아이디, 아니면 세션의 사용자
+        "user": g.get("log_user") or session.get("username", ""),
+        "event": g.get("log_event", "request"),
+        "ua": request.headers.get("User-Agent", "")[:200],
+    })
+    return response
 
 
 def login_required(view):
@@ -38,11 +65,14 @@ def login():
             "SELECT username, password_hash, role FROM users WHERE username = ?",
             (username,),
         ).fetchone()
+        g.log_user = username[:50]  # 로그에는 시도한 아이디만 (비밀번호는 남기지 않음)
         if user and check_password_hash(user["password_hash"], password):
+            g.log_event = "login_ok"
             session.clear()
             session["username"] = user["username"]
             session["role"] = user["role"]
             return redirect(url_for("board"))
+        g.log_event = "login_fail"  # 공지 ③: 로그인 실패를 로그로 남긴다
         # 아이디가 없는지, 비밀번호가 틀렸는지 구분하지 않고 같은 메시지
         flash("아이디 또는 비밀번호가 올바르지 않습니다.")
         return render_template("login.html"), 401
@@ -51,6 +81,8 @@ def login():
 
 @app.route("/logout")
 def logout():
+    g.log_user = session.get("username", "")  # 세션을 지우기 전에 누가 로그아웃했는지 기억
+    g.log_event = "logout"
     session.clear()
     return redirect(url_for("login"))
 
