@@ -11,6 +11,9 @@
     td, th { border-bottom: 1px solid #eee; padding: .4rem; text-align: left; }
     input, textarea { width: 100%; padding: .4rem; margin: .2rem 0 .8rem; box-sizing: border-box; }
     .body { white-space: pre-wrap; border: 1px solid #eee; padding: 1rem; }
+    .mode { margin-top: 2rem; padding: .4rem; font-weight: bold; text-align: center; color: #fff; }
+    .mode-safe { background: #2e7d32; }  /* 안전 모드: 초록 */
+    .mode-vuln { background: #c62828; }  /* 취약 모드: 빨강 */
   </style>
 </head>
 <body>
@@ -29,5 +32,7 @@
   {% endfor %}
 
   {% block content %}{% endblock %}
+
+  <footer class="mode mode-{{ mode }}">MODE: {{ mode|upper }}</footer>
 </body>
 </html>

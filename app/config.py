@@ -5,6 +5,11 @@ import os
 # 세션 쿠키 서명용 키 (없으면 바로 에러가 나도록 os.environ[...] 사용)
 SECRET_KEY = os.environ["SECRET_KEY"]
 
+# 취약 모드 스위치: VULN_MODE=1 이면 취약 모드, 그 외(0, 값 없음)는 안전 모드
+# 값이 없을 때 안전 모드가 되도록 기본값을 "0"으로 둔다.
+VULN = os.getenv("VULN_MODE", "0") == "1"
+MODE = "vuln" if VULN else "safe"
+
 # SQLite DB 파일 위치
 DB_PATH = os.getenv("BTQ_DB", "/opt/btq/data/btq.db")
 

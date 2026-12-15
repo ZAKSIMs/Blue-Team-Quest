@@ -1,4 +1,4 @@
-# BTQ Board: 2주차 공격 대상 웹앱 (3단계: 로그인 + 게시판 + 요청·로그인 실패 로그, 아직 취약점·모드 없음)
+# BTQ Board: 2주차 공격 대상 웹앱 (4단계: 로그인 + 게시판 + 로그 + VULN_MODE 스위치, 아직 취약점 없음)
 from functools import wraps
 from urllib.parse import unquote_plus
 
@@ -14,6 +14,12 @@ app.secret_key = config.SECRET_KEY
 app.teardown_appcontext(close_db)  # 요청이 끝날 때마다 DB 연결 닫기
 
 init_db()  # 앱이 뜰 때 테이블·기본 계정 준비
+
+
+@app.context_processor
+def inject_mode():
+    """모든 템플릿에서 {{ mode }}로 현재 모드를 쓸 수 있게 한다 (화면 하단 표시용)."""
+    return {"mode": config.MODE}
 
 
 def client_ip():
@@ -37,6 +43,8 @@ def log_request(response):
         "user": g.get("log_user") or session.get("username", ""),
         "event": g.get("log_event", "request"),
         "ua": request.headers.get("User-Agent", "")[:200],
+        # 이 요청이 어느 모드에서 처리됐는지: 같은 공격을 두 모드에서 비교하는 기준
+        "mode": config.MODE,
     })
     return response
 
