@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>검색 (V2 SQL Injection)</h2>
+<form method="get">
+  <input type="text" name="q" value="{{ q }}" placeholder="검색어 입력" style="width:60%">
+  <button type="submit">검색</button>
+</form>
+
+{% if q %}
+  <h3>결과 for "{{ q }}"</h3>
+  {% if rows %}
+    <ul>
+      {% for row in rows %}
+        <li>{{ row['secret'] }}</li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>결과 없음</p>
+  {% endif %}
+{% endif %}
+
+{% if vuln %}
+<p><small>취약 모드 테스트 예: <code>' OR 1=1 --</code></small></p>
+{% endif %}
+{% endblock %}

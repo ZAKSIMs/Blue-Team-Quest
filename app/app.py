@@ -133,3 +133,25 @@ def post(post_id):
     if row is None:
         abort(404)
     return render_template("post.html", post=row)
+
+@app.route("/search")
+@login_required
+def search():
+    q = request.args.get("q", "")
+    g.log_event = "search"
+    g.log_user = session.get("username", "")
+
+    db = get_db()
+    if config.VULN:
+        # 취약: 사용자 입력을 쿼리 문자열에 그대로 이어붙인다.
+        # ' OR 1=1 -- 같은 입력으로 전체 행을 뽑을 수 있다.
+        query = f"SELECT secret FROM secrets WHERE secret LIKE '%{q}%'"
+        rows = db.execute(query).fetchall()
+    else:
+        # 안전: 파라미터가 값으로만 전달되어 코드 주입이 불가능하다.
+        rows = db.execute(
+            "SELECT secret FROM secrets WHERE secret LIKE ?",
+            (f"%{q}%",),
+        ).fetchall()
+
+    return render_template("search.html", q=q, rows=rows)

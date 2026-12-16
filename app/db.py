@@ -20,6 +20,10 @@ CREATE TABLE IF NOT EXISTS posts (
   body       TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
+CREATE TABLE IF NOT EXISTS secrets (
+  id     INTEGER PRIMARY KEY AUTOINCREMENT,
+  secret TEXT NOT NULL
+);
 """
 
 
@@ -51,5 +55,10 @@ def init_db():
             "INSERT OR IGNORE INTO users (username, password_hash, role) VALUES (?, ?, ?)",
             (username, generate_password_hash(password), role),
         )
+    # V2 FLAG: SQL 인젝션으로만 꺼낼 수 있는 자리 (secrets 테이블)
+    db.execute(
+        "INSERT OR IGNORE INTO secrets (secret) VALUES (?)",
+        ("FLAG{sql_injection_success}",),
+    )
     db.commit()
     db.close()
