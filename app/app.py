@@ -19,7 +19,7 @@ init_db()  # 앱이 뜰 때 테이블·기본 계정 준비
 @app.context_processor
 def inject_mode():
     """모든 템플릿에서 {{ mode }}로 현재 모드를 쓸 수 있게 한다 (화면 하단 표시용)."""
-    return {"mode": config.MODE}
+    return {"mode": config.MODE, "vuln": config.VULN}
 
 
 def client_ip():
@@ -45,7 +45,11 @@ def log_request(response):
         "ua": request.headers.get("User-Agent", "")[:200],
         # 이 요청이 어느 모드에서 처리됐는지: 같은 공격을 두 모드에서 비교하는 기준
         "mode": config.MODE,
+        
     })
+    # V3 안전 모드: CSP로 인라인·외부 스크립트 차단 (XSS 2차 방어)
+    if not config.VULN:
+        response.headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self'"
     return response
 
 
@@ -79,7 +83,11 @@ def login():
             session.clear()
             session["username"] = user["username"]
             session["role"] = user["role"]
-            return redirect(url_for("board"))
+            resp = redirect(url_for("board"))
+            if config.VULN:
+                # V3: HttpOnly 없는 FLAG 쿠키 → JS(document.cookie)로 훔칠 수 있음
+                resp.set_cookie("flag_xss", "FLAG{stored_xss_cookie}", httponly=False, samesite="Lax")
+            return resp
         g.log_event = "login_fail"  # 공지 ③: 로그인 실패를 로그로 남긴다
         # 아이디가 없는지, 비밀번호가 틀렸는지 구분하지 않고 같은 메시지
         flash("아이디 또는 비밀번호가 올바르지 않습니다.")
@@ -113,6 +121,8 @@ def write():
         if not title or not body:
             flash("제목과 내용을 입력하세요.")
             return render_template("write.html"), 400
+        g.log_event = "post_create"  # V3: 글 작성을 로그에 남김
+        g.log_user = session.get("username", "")
         db = get_db()
         cur = db.execute(
             "INSERT INTO posts (author, title, body) VALUES (?, ?, ?)",
