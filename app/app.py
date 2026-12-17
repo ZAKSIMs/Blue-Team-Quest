@@ -1,9 +1,12 @@
 # BTQ Board: 2주차 공격 대상 웹앱 (4단계: 로그인 + 게시판 + 로그 + VULN_MODE 스위치, 아직 취약점 없음)
+import os
+import uuid
 from functools import wraps
 from urllib.parse import unquote_plus
 
-from flask import Flask, abort, flash, g, redirect, render_template, request, session, url_for
+from flask import Flask, abort, flash, g, redirect, render_template, request, send_file, session, url_for
 from werkzeug.security import check_password_hash
+from werkzeug.utils import secure_filename
 
 import config
 import logger
@@ -14,6 +17,16 @@ app.secret_key = config.SECRET_KEY
 app.teardown_appcontext(close_db)  # 요청이 끝날 때마다 DB 연결 닫기
 
 init_db()  # 앱이 뜰 때 테이블·기본 계정 준비
+
+os.makedirs(config.UPLOAD_FOLDER, exist_ok=True)  # 업로드 폴더 준비
+app.config["MAX_CONTENT_LENGTH"] = config.MAX_CONTENT_LENGTH  # 업로드 크기 상한
+
+ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "txt", "pdf"}  # 안전 모드 허용 확장자
+
+
+def allowed_file(filename):
+    """확장자가 허용 목록에 있는지 확인 (안전 모드용)."""
+    return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
 
 
 @app.context_processor
@@ -205,3 +218,78 @@ def search():
         ).fetchall()
 
     return render_template("search.html", q=q, rows=rows)
+
+
+@app.route("/upload", methods=["GET", "POST"])
+@login_required
+def upload():
+    if request.method == "POST":
+        g.log_event = "upload"
+        g.log_user = session.get("username", "")
+
+        if "file" not in request.files:
+            flash("파일이 없습니다.")
+            return redirect(request.url)
+
+        file = request.files["file"]
+        if file.filename == "":
+            flash("파일명이 비어 있습니다.")
+            return redirect(request.url)
+
+        if config.VULN:
+            # 취약: 확장자·경로 검증 없이 사용자가 보낸 이름 그대로 저장
+            # ../../ 같은 path traversal 이 가능하다.
+            filename = file.filename
+            save_path = os.path.join(config.UPLOAD_FOLDER, filename)
+            # 상위 디렉터리까지 만들어 준다 (취약 동작)
+            os.makedirs(os.path.dirname(save_path) or ".", exist_ok=True)
+            file.save(save_path)
+            flash(f"업로드 완료: {filename}")
+        else:
+            # 안전: 확장자 화이트리스트 + secure_filename + 랜덤 prefix
+            if not allowed_file(file.filename):
+                flash("허용되지 않는 확장자입니다.")
+                return redirect(request.url)
+            safe_name = secure_filename(file.filename)
+            filename = f"{uuid.uuid4().hex}_{safe_name}"
+            file.save(os.path.join(config.UPLOAD_FOLDER, filename))
+            flash(f"업로드 완료: {filename}")
+
+        return redirect(url_for("upload"))
+
+    return render_template("upload.html")
+
+
+@app.route("/download")
+@login_required
+def download():
+    """
+    파일 다운로드.
+    취약 모드에서는 send_from_directory 를 쓰지 않고
+    직접 경로를 열어 path traversal 이 통하게 한다.
+    """
+    filename = request.args.get("file", "")
+    g.log_event = "download"
+    g.log_user = session.get("username", "")
+
+    if not filename:
+        abort(400)
+
+    if config.VULN:
+        # 취약: 사용자 입력을 그대로 join → ../ 로 상위 디렉터리 접근 가능
+        # 예: /download?file=../../backup/flag.txt
+        path = os.path.join(config.UPLOAD_FOLDER, filename)
+        # 실제 파일이 존재하는지만 확인하고 그대로 전송
+        if not os.path.isfile(path):
+            abort(404)
+        return send_file(path, as_attachment=True)
+    else:
+        # 안전: 파일명만 허용하고 업로드 폴더 밖으로 나가지 못하게 함
+        safe_name = secure_filename(filename)
+        path = os.path.join(config.UPLOAD_FOLDER, safe_name)
+        if not os.path.isfile(path):
+            abort(404)
+        # realpath 로 한 번 더 검증
+        if not os.path.realpath(path).startswith(os.path.realpath(config.UPLOAD_FOLDER)):
+            abort(403)
+        return send_file(path, as_attachment=True)

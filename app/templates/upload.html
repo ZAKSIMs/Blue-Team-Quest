@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>파일 업로드 (V5)</h2>
+<form method="post" enctype="multipart/form-data">
+  <input type="file" name="file" required>
+  <button type="submit">업로드</button>
+</form>
+
+<hr>
+<h3>다운로드</h3>
+<form method="get" action="{{ url_for('download') }}">
+  <input type="text" name="file" placeholder="파일명 또는 경로" style="width:60%">
+  <button type="submit">다운로드</button>
+</form>
+
+{% if vuln %}
+<p><small>
+  취약 모드:<br>
+  - 업로드 시 파일명에 <code>../</code> 사용 가능<br>
+  - 다운로드: <code>/download?file=../../backup/flag.txt</code> 시도
+</small></p>
+{% endif %}
+{% endblock %}

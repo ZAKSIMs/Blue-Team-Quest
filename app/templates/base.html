@@ -23,6 +23,7 @@
       <a href="{{ url_for('board') }}">게시판</a>
       <a href="{{ url_for('write') }}">글쓰기</a>
       <a href="{{ url_for('search') }}">검색</a>
+      <a href="{{ url_for('upload') }}">업로드</a>
       <span>{{ session.username }}</span>
       <a href="{{ url_for('logout') }}">로그아웃</a>
     {% endif %}

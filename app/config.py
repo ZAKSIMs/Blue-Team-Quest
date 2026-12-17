@@ -16,3 +16,7 @@ DB_PATH = os.getenv("BTQ_DB", "/opt/btq/data/btq.db")
 # 처음 실행할 때 만들 계정의 비밀번호
 ADMIN_PASSWORD = os.environ["ADMIN_PASSWORD"]
 USER1_PASSWORD = os.environ["USER1_PASSWORD"]
+
+# 업로드 폴더(절대 경로)와 크기 상한
+UPLOAD_FOLDER = os.getenv("BTQ_UPLOAD", "/opt/btq/data/uploads")
+MAX_CONTENT_LENGTH = 2 * 1024 * 1024  # 2MB
