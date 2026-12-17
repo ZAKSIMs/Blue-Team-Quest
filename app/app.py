@@ -62,6 +62,33 @@ def login_required(view):
         return view(*args, **kwargs)
     return wrapper
 
+def admin_required(view):
+    """관리자(role=admin)만 통과시키는 데코레이터."""
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        if "username" not in session or session.get("role") != "admin":
+            abort(403)
+        return view(*args, **kwargs)
+    return wrapper
+
+def is_locked(ip, username):
+    """안전 모드: 같은 IP+아이디가 5분 안에 5회 실패했는지 SQLite로 확인."""
+    row = get_db().execute(
+        """
+        SELECT COUNT(*) AS cnt FROM login_attempts
+        WHERE ip = ? AND username = ?
+          AND attempted_at > datetime('now', 'localtime', '-5 minutes')
+        """,
+        (ip, username),
+    ).fetchone()
+    return row["cnt"] >= 5
+
+
+def record_fail(ip, username):
+    """로그인 실패를 SQLite에 기록 (gunicorn 워커끼리 공유)."""
+    db = get_db()
+    db.execute("INSERT INTO login_attempts (ip, username) VALUES (?, ?)", (ip, username))
+    db.commit()
 
 @app.route("/")
 def index():
@@ -77,7 +104,13 @@ def login():
             "SELECT username, password_hash, role FROM users WHERE username = ?",
             (username,),
         ).fetchone()
-        g.log_user = username[:50]  # 로그에는 시도한 아이디만 (비밀번호는 남기지 않음)
+        ip = client_ip()
+        g.log_user = username[:50]
+        # 안전 모드: 너무 많이 실패했으면 잠금
+        if not config.VULN and is_locked(ip, username):
+            g.log_event = "login_locked"
+            flash("로그인 시도가 너무 많습니다. 5분 후에 다시 시도하세요.")
+            return render_template("login.html"), 429
         if user and check_password_hash(user["password_hash"], password):
             g.log_event = "login_ok"
             session.clear()
@@ -89,11 +122,18 @@ def login():
                 resp.set_cookie("flag_xss", "FLAG{stored_xss_cookie}", httponly=False, samesite="Lax")
             return resp
         g.log_event = "login_fail"  # 공지 ③: 로그인 실패를 로그로 남긴다
+        if not config.VULN:
+            record_fail(ip, username)  # 안전 모드에서만 실패 기록 (잠금용)
         # 아이디가 없는지, 비밀번호가 틀렸는지 구분하지 않고 같은 메시지
         flash("아이디 또는 비밀번호가 올바르지 않습니다.")
         return render_template("login.html"), 401
     return render_template("login.html")
 
+@app.route("/admin")
+@login_required
+@admin_required
+def admin():
+    return render_template("admin.html")
 
 @app.route("/logout")
 def logout():

@@ -24,6 +24,14 @@ CREATE TABLE IF NOT EXISTS secrets (
   id     INTEGER PRIMARY KEY AUTOINCREMENT,
   secret TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS login_attempts (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  ip           TEXT NOT NULL,
+  username     TEXT NOT NULL,
+  attempted_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_login_attempts_ip_user
+  ON login_attempts (ip, username, attempted_at);
 """
 
 
