@@ -56,11 +56,11 @@
 - **취약 모드**: `autoindex on` — 폴더 파일 목록 노출
 - **안전 모드**: `autoindex off` + 접근 차단
 - **FLAG 위치**: `/backup/flag.txt`
-- **공격 방법**: (직접 작성)
+- **공격 방법**: 브라우저로 `/backup/` 접근 → 파일 목록이 보이면 flag.txt 등 백업 파일을 그대로 내려받음.
 - **남는 로그**: nginx access.log에 `GET /backup/` 200, 이어서 파일 다운로드
 - **두 모드 차이**:
-  - 취약: (목록 보이고 flag.txt 다운로드됨)
-  - 안전: (403 또는 404)
+  - 취약: `Index of /backup/` 목록 노출(200), flag.txt·db_backup 파일 다운로드됨
+  - 안전: 403 Forbidden. 목록도 파일도 접근 불가 (nginx deny all)
 - **고치는 법**: 디렉터리 목록 기능(`autoindex`)을 끄고, 백업·내부 파일은 웹 경로에 두지 않거나 접근을 차단한다.
 
 ---
