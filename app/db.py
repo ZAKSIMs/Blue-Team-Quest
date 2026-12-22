@@ -65,7 +65,7 @@ def init_db():
         )
     # V2 FLAG: SQL 인젝션으로만 꺼낼 수 있는 자리 (secrets 테이블)
     db.execute(
-        "INSERT OR IGNORE INTO secrets (secret) VALUES (?)",
+        "INSERT INTO secrets (secret) SELECT ? WHERE NOT EXISTS (SELECT 1 FROM secrets)",
         ("FLAG{sql_injection_success}",),
     )
     db.commit()
