@@ -55,6 +55,7 @@ def log_request(response):
         # 로그인 시도면 입력한 아이디, 아니면 세션의 사용자
         "user": g.get("log_user") or session.get("username", ""),
         "event": g.get("log_event", "request"),
+        "detail": g.get("log_detail", {}),
         "ua": request.headers.get("User-Agent", "")[:200],
         # 이 요청이 어느 모드에서 처리됐는지: 같은 공격을 두 모드에서 비교하는 기준
         "mode": config.MODE,
@@ -182,6 +183,7 @@ def write():
             (session["username"], title, body),
         )
         db.commit()
+        g.log_detail = {"post_id": cur.lastrowid, "body_len": len(body), "body_head": body[:100]}
         return redirect(url_for("post", post_id=cur.lastrowid))
     return render_template("write.html")
 
@@ -236,6 +238,7 @@ def upload():
             flash("파일명이 비어 있습니다.")
             return redirect(request.url)
 
+        g.log_detail = {"filename": file.filename[:200]}
         if config.VULN:
             # 취약: 확장자·경로 검증 없이 사용자가 보낸 이름 그대로 저장
             # ../../ 같은 path traversal 이 가능하다.
@@ -255,6 +258,7 @@ def upload():
             file.save(os.path.join(config.UPLOAD_FOLDER, filename))
             flash(f"업로드 완료: {filename}")
 
+        g.log_detail["saved_as"] = filename
         return redirect(url_for("upload"))
 
     return render_template("upload.html")
