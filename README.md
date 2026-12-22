@@ -15,7 +15,7 @@ vagrant destroy -f    # 랩 전체 삭제
 
 ## 공격 대상 웹앱 (2주차)
 로그인·게시판 웹앱(Flask + SQLite)에 의도한 취약점 5종을 심었다.
-`VULN_MODE` 하나로 취약/안전 모드를 전환해, 같은 공격을 두 모드에서 비교한다.
+V1·V2·V3·V5는 `VULN_MODE`로, V4는 nginx 설정 파일 교체로 취약/안전 모드를 전환해, 같은 공격을 두 모드에서 비교한다.
 
 - target VM(192.168.77.100)에서만 실행, 외부 비공개 (host-only 네트워크)
 - 모든 요청은 JSON 한 줄 로그(`/var/log/btq/app.log`)로 남는다 — SIEM(5주차) 재료
