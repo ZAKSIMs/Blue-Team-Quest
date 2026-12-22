@@ -1,5 +1,6 @@
 # BTQ Board: 2주차 공격 대상 웹앱 (4단계: 로그인 + 게시판 + 로그 + VULN_MODE 스위치, 아직 취약점 없음)
 import os
+import secrets
 import uuid
 from functools import wraps
 from urllib.parse import unquote_plus
@@ -41,6 +42,15 @@ def client_ip():
     X-Real-IP는 nginx가 매번 덮어쓰므로 공격자가 헤더로 위조할 수 없다."""
     return request.headers.get("X-Real-IP", request.remote_addr)
 
+
+@app.before_request
+def check_csrf():
+    """글쓰기·업로드 요청의 CSRF 토큰이 세션 값과 같은지 확인한다."""
+    if request.method == "POST" and request.endpoint in ("write", "upload") and "username" in session:
+        token = session.get("csrf_token")
+        if not token or request.form.get("csrf_token") != token:
+            g.log_event = "csrf_fail"
+            abort(400)
 
 @app.after_request
 def log_request(response):
@@ -130,6 +140,7 @@ def login():
             session.clear()
             session["username"] = user["username"]
             session["role"] = user["role"]
+            session["csrf_token"] = secrets.token_hex(32)
             resp = redirect(url_for("board"))
             if config.VULN:
                 # V3: HttpOnly 없는 FLAG 쿠키 → JS(document.cookie)로 훔칠 수 있음

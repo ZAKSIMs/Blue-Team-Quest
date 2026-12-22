@@ -2,6 +2,7 @@
 {% block content %}
 <h2>파일 업로드 (V5)</h2>
 <form method="post" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
   <input type="file" name="file" required>
   <button type="submit">업로드</button>
 </form>

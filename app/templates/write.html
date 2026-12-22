@@ -2,6 +2,7 @@
 {% block content %}
 <h1>글쓰기</h1>
 <form method="post">
+  <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
   <label>제목 <input name="title" maxlength="100" required></label>
   <label>내용 <textarea name="body" rows="10" required></textarea></label>
   <button type="submit">등록</button>
