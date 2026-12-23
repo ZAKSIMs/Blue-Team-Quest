@@ -1,4 +1,4 @@
-# BTQ Board: 2주차 공격 대상 웹앱 (4단계: 로그인 + 게시판 + 로그 + VULN_MODE 스위치, 아직 취약점 없음)
+# BTQ Board: 공격 대상 웹앱 (로그인 + 게시판 + 로그, VULN_MODE로 취약/안전 모드 전환)
 import os
 import secrets
 import uuid
