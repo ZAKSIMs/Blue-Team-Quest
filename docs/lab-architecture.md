@@ -2,7 +2,7 @@
 
 ```mermaid
 flowchart LR
-  subgraph HOST["내 PC (Windows 11, VirtualBox + Vagrant)"]
+  subgraph HOST["내 PC (Windows 11, VMware + Vagrant)"]
     subgraph NET["host-only 네트워크 192.168.77.0/24 (외부 접근 불가)"]
       A["attacker<br/>Ubuntu 24.04<br/>192.168.77.200<br/>nmap, curl"]
       T["target<br/>Ubuntu 24.04<br/>192.168.77.100<br/>nginx"]
